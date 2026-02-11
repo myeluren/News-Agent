@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>抖音热搜产品创意分析系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+        .hero-section { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 60px 0; margin-bottom: 40px; }
+        .trend-card { border: none; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); transition: transform 0.3s; margin-bottom: 25px; }
+        .trend-card:hover { transform: translateY(-5px); }
+        .score-badge { border-radius: 20px; padding: 5px 15px; font-weight: bold; }
+        .score-excellent { background-color: #d4edda; color: #155724; }
+        .score-good { background-color: #fff3cd; color: #856404; }
+        .score-normal { background-color: #f8f9fa; color: #6c757d; }
+        .idea-section { background-color: #f1f3f5; border-radius: 10px; padding: 15px; margin-top: 15px; }
+        .loader { border: 5px solid #f3f3f3; border-top: 5px solid #3498db; border-radius: 50%; width: 50px; height: 50px; animation: spin 2s linear infinite; margin: 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<div class="hero-section text-center">
+    <div class="container">
+        <h1 class="display-4">🔥 抖音热搜产品创意分析</h1>
+        <p class="lead">自动抓取热点，AI 深度挖掘产品商机</p>
+        <button id="refreshBtn" class="btn btn-light btn-lg mt-3">立即刷新数据</button>
+    </div>
+</div>
+
+<div class="container">
+    <div id="loading" class="text-center" style="display: none;">
+        <div class="loader"></div>
+        <p>正在抓取最新热搜并进行 AI 分析...</p>
+    </div>
+
+    <div id="results" class="row">
+        <!-- 数据将通过 JS 动态填充 -->
+    </div>
+</div>
+
+<footer class="text-center py-4 text-muted">
+    <p>&copy; 2026 抖音趋势分析系统 • Powered by Claude Code</p>
+</footer>
+
+<script>
+    const refreshBtn = document.getElementById('refreshBtn');
+    const loading = document.getElementById('loading');
+    const results = document.getElementById('results');
+
+    async function fetchTrends() {
+        loading.style.display = 'block';
+        results.innerHTML = '';
+        
+        try {
+            const response = await fetch('/api/trends');
+            const data = await response.json();
+            
+            loading.style.display = 'none';
+            
+            if (data.success) {
+                data.data.forEach((item, index) => {
+                    const analysis = item.analysis;
+                    const scoreClass = analysis.status === '优秀' ? 'score-excellent' : 
+                                     (analysis.status === '良好' ? 'score-good' : 'score-normal');
+                    
+                    const cardHtml = `
+                        <div class="col-md-12">
+                            <div class="card trend-card">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h3 class="card-title h4 mb-0">${index + 1}. ${item.title}</h3>
+                                        <span class="score-badge ${scoreClass}">${analysis.score}分 (${analysis.status})</span>
+                                    </div>
+                                    <p class="text-muted small">热度指数: ${item.hotindex.toLocaleString()}</p>
+                                    <p class="card-text"><strong>事件脉络:</strong> ${analysis.context}</p>
+                                    
+                                    <div class="idea-section">
+                                        <h5 class="h6 text-primary mb-3">💡 产品创意详情</h5>
+                                        <div class="row">
+                                            <div class="col-md-4">
+                                                <strong>名称:</strong> ${analysis.name}
+                                            </div>
+                                            <div class="col-md-4">
+                                                <strong>核心功能:</strong> ${analysis.core_function}
+                                            </div>
+                                            <div class="col-md-4">
+                                                <strong>目标用户:</strong> ${analysis.target_user}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    results.innerHTML += cardHtml;
+                });
+            } else {
+                results.innerHTML = `<div class="alert alert-danger">加载失败: ${data.message}</div>`;
+            }
+        } catch (error) {
+            loading.style.display = 'none';
+            results.innerHTML = `<div class="alert alert-danger">网络请求出错: ${error.message}</div>`;
+        }
+    }
+
+    refreshBtn.addEventListener('click', fetchTrends);
+    
+    // 页面加载时自动获取一次
+    window.onload = fetchTrends;
+</script>
+
+</body>
+</html>
